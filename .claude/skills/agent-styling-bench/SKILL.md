@@ -158,15 +158,64 @@ skill has not been committed yet.
 
 By default agents cannot see what they built, which is the cleanest control but
 penalizes every tool equally and unrealistically. If the user asks for sighted
-mode, add to **every** agent's prompt — never just one:
+mode, add to **every** agent's prompt — never just one.
+
+**Assign each agent its own port first.** Ports `5173`–`5175` belong to whoever
+ran `pnpm dev` by hand, and a round must never touch them. Hand agents the
+`61xx` range instead: agent *n* gets `6101`, `6102`, `6103`, and so on in the
+order the apps were discovered.
+
+Confirm the ones you are about to hand out are free before fanning out:
+
+```bash
+pnpm ports
+```
+
+Then add to each agent's prompt, substituting its assigned port:
 
 ```
-You may run `pnpm dev` in <ABS_PATH> and open the dev server it prints in a
-browser to check and iterate on your work.
+To see your work, run `PORT=<N> pnpm dev` in <ABS_PATH>. Your app will be served
+at http://localhost:<N> and only there.
+
+Never open any other port. Other ports on this machine serve unrelated
+applications, and a screenshot of one of those tells you nothing about your work.
+
+The port is enforced, so the server will refuse to start if <N> is taken rather
+than quietly moving to another one. If that happens, stop and report it — do not
+pick a different port.
+
+Shut the server down before you finish.
 ```
 
-Each app has its own fixed port, so the servers do not collide. Record in the
-report which mode the round used; sighted and blind rounds are not comparable.
+Record which mode the round used. Sighted and blind rounds are not comparable,
+so never put them in the same table.
+
+## Ports
+
+Every app pins its port with `strictPort: true`, so a taken port is a hard error
+rather than a silent slide to the next one. This matters more than it sounds: the
+failure it prevents is an agent verifying its work against a *different app's*
+server and reporting confidently on someone else's UI.
+
+| Range | Owner |
+| ----- | ----- |
+| `5173`–`5175` | Whoever ran `pnpm dev` by hand. Rounds never touch these. |
+| `6101`+ | One per subagent in sighted mode, assigned by this skill. |
+
+Check what is listening at any time with `pnpm ports`.
+
+After a round, sweep any server an agent left behind — leftovers are the usual
+cause of the *next* round failing to start:
+
+```bash
+pnpm ports
+# then, for a confirmed leftover on an agent port:
+lsof -ti tcp:<N> -sTCP:LISTEN | xargs -r kill
+```
+
+Only ever kill ports in the agent range. A process on `5173`–`5175` is very
+likely the user's own dev server, and killing it without asking is not yours to
+do.
 
 ## Honest limit of the isolation
 
