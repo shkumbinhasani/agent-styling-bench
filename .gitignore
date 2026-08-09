@@ -3,3 +3,7 @@ dist
 .turbo
 *.tsbuildinfo
 .DS_Store
+
+# Benchmark round outputs. Ignored on purpose: the reset step between rounds is
+# `git clean -fd`, which leaves ignored files alone, so results survive a reset.
+runs/

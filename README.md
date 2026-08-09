@@ -35,6 +35,22 @@ pnpm build      # production build for every app
 pnpm typecheck  # tsc --noEmit for every app
 ```
 
+`pnpm dev` opens Turborepo's terminal UI: a sidebar listing every app's dev task
+on the left, and the selected task's logs on the right. Useful keys:
+
+| Key | Action |
+| --- | --- |
+| `↑` `↓` | Select an app in the sidebar |
+| `i` | Interact — send keystrokes to that dev server (Vite's `r` to restart, `h` for help) |
+| `u` `d` / `U` `D` | Scroll / page the logs |
+| `t` `b` | Jump to top / bottom of the logs |
+| `/` | Search tasks |
+| `m` | Show all keybindings |
+| `Ctrl-C` | Stop every dev server |
+
+Because the three apps run side by side under one process, comparing them is a
+matter of switching panes rather than juggling terminals.
+
 One app at a time:
 
 ```bash
@@ -42,6 +58,28 @@ pnpm --filter stylex-app dev
 ```
 
 ## Running a comparison
+
+### With Claude Code
+
+The repo ships a skill at
+[`.claude/skills/agent-styling-bench`](.claude/skills/agent-styling-bench/SKILL.md).
+Open Claude Code in the repo root and run:
+
+```
+/agent-styling-bench create a website for a doctor
+```
+
+It discovers every directory under `apps/`, hands each one the task **verbatim**
+via its own isolated subagent, verifies the builds independently, writes the
+round to `runs/<slug>/`, and reports a comparison table.
+
+The isolation is instructional rather than sandboxed: each subagent starts with
+no inherited context and is pointed at a single absolute path with an explicit
+instruction not to read outside it. That is enough to stop the obvious leaks —
+sibling apps, and this README, which would tell an agent it is being benchmarked.
+It is not a hard boundary. For that, run each app from a separate checkout.
+
+### By hand
 
 The value of this repo is in the discipline of the protocol, not the code.
 
@@ -54,7 +92,9 @@ The value of this repo is in the discipline of the protocol, not the code.
    turns, same access to a browser or screenshot tool. An agent that can see its
    own output will style differently from one that cannot.
 4. **Capture the result.** `pnpm build`, screenshot each app, and keep the diff.
-5. **Reset.** `git checkout . && git clean -fd` before the next run.
+5. **Reset.** `git checkout apps/ && git clean -fd apps/` before the next run.
+   Scoping to `apps/` matters — a bare `git clean -fd` would also wipe untracked
+   files at the repo root.
 
 Things worth recording per run: how the agent discovered existing styles, whether
 it stayed consistent with what was already there, how much CSS it produced for
